@@ -1,9 +1,18 @@
-version: 'version'
 services:
   postgres:
-    image: postgres:latest
+    image: postgres:17
     container_name: account_db
     ports: ["5432:5432"]
+    
+    
+    environment:
+      POSTGRES_DB: account-db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+
     volumes:
       - ./volumes/postgres:/var/lib/postgresql/data
     restart: unless-stopped
+
+  
+ 
