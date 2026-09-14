@@ -1,0 +1,9 @@
+version: 'version'
+services:
+  postgres:
+    image: postgres:latest
+    container_name: account_db
+    ports: ["5432:5432"]
+    volumes:
+      - ./volumes/postgres:/var/lib/postgresql/data
+    restart: unless-stopped
