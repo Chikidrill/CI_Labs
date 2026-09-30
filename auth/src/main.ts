@@ -7,11 +7,14 @@ import {
 
 import { AppModule } from './module/app.module.js';
 
+import { MicroserviceOptions } from '@nestjs/microservices';
+import { redisOptionsFactory } from './config/redis.config.js';
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   const config = app.get(ConfigService);
-
+  app.connectMicroservice<MicroserviceOptions>(redisOptionsFactory());
   const serviceName =
     config.getOrThrow<string>('SERVICE_NAME');
 
