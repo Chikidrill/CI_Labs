@@ -5,7 +5,8 @@ import {
   Injectable,
   ConflictException,
 } from '@nestjs/common';
-
+import { NotFoundException } from '@nestjs/common';
+import { SignInDto } from './dto/sign-in.dto.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { UserRepository } from './user.repository.js';
@@ -64,4 +65,20 @@ export class UserService {
   remove(id: string) {
     return this.userRepository.deleteUser(id);
   }
+
+  async verification({
+  login,
+  password,
+}: SignInDto): Promise<boolean> {
+  const user = await this.userRepository.findByLogin(login);
+
+  if (!user) {
+    throw new NotFoundException('User not found');
+  }
+
+  return argon.verify(
+    user.passwordHash,
+    password,
+  );
+}
 }

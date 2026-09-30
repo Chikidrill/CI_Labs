@@ -18,8 +18,14 @@ export class UserRepository {
 
   async findById(userId: string): Promise<UserEntity | undefined> {
   return (await this.userRepository.findOneBy({ userId })) ?? undefined;
-}
+  }
 
+  async findByLogin(login: string): Promise<UserEntity | null> {
+    return this.userRepository.findOneBy({ login });
+  }
+
+
+  
   async searchAndCount(
     params: SearchUserParams,
   ): Promise<{ items: UserEntity[]; total: number }> {
@@ -68,7 +74,14 @@ export class UserRepository {
       });
     }
 
-    // Paginate
+    if (params?.login) {
+      query.andWhere(
+        `${alias}.login = :login`,
+        {
+          login: params.login,
+        },
+      );
+    }
     if (params.take) {
       query.take(params.take);
     }

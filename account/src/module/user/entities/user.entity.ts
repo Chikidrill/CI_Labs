@@ -1,7 +1,7 @@
 import {Column, Entity, PrimaryGeneratedColumn} from 'typeorm'
 
 @Entity({
-    name: 'user,'
+    name: 'user'
 })
 
 export class UserEntity {

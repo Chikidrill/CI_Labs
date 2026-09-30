@@ -47,4 +47,13 @@ export default class GetUserFilterDto {
   @IsOptional()
   @IsNumber()
   readonly skip?: number;
+
+  @ApiProperty({
+  description: 'Логин пользователя',
+  type: String,
+  required: false,
+})
+@IsOptional()
+@IsString()
+readonly login?: string;
 }
