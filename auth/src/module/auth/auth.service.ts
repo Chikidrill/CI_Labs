@@ -1,4 +1,5 @@
 import {
+  Inject,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -20,8 +21,12 @@ import {
   RefreshJwtDto,
 } from './dto/jwt.dto.js';
 
+import { Redis } from 'ioredis';
+import { REDIS_TOKEN } from '../../config/redis/redis.constant.js';
+
 @Injectable()
 export class AuthService {
+  
   constructor(
     private readonly accountServiceInternal:
       InternalAccountService,
@@ -31,6 +36,8 @@ export class AuthService {
 
     private readonly config:
       ConfigService,
+    @Inject(REDIS_TOKEN)
+    private readonly redis: Redis,
   ) {}
 
   async login(
@@ -45,20 +52,34 @@ export class AuthService {
       throw new UnauthorizedException();
     }
 
-    const users =
-      await this.accountServiceInternal.GetUsersByFilter({
-        login: params.login,
-      });
+    // получение userId из Redis
+    let userId = await this.redis.get(params.login);
 
-    if (!users.items.length) {
-      throw new NotFoundException(
-        'User not found',
+    // если в Redis нет userId
+    if (!userId) {
+      const users =
+        await this.accountServiceInternal.GetUsersByFilter({
+          login: params.login,
+        });
+
+      if (!users.items.length) {
+        throw new NotFoundException(
+          'User not found',
+        );
+      }
+
+      userId = users.items[0].userId;
+
+      // сохраняем login -> userId
+      await this.redis.set(
+        params.login,
+        userId,
       );
     }
 
     const payload = {
       login: params.login,
-      userId: users.items[0].userId,
+      userId,
     };
 
     const algorithm =
@@ -105,7 +126,6 @@ export class AuthService {
         expiresIn: refreshExpiresIn,
       },
     );
-
     return {
       access,
       refresh,

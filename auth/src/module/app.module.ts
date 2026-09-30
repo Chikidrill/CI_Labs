@@ -2,8 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
 import { AuthModule } from './auth/auth.module.js';
-import { ClientsModule } from '@nestjs/microservices';
-import { redisOptionsFactory } from '../config/redis.config.js';
+import { RedisModule } from '../config/redis/redis.module.js';
 
 @Module({
   imports: [
@@ -11,12 +10,7 @@ import { redisOptionsFactory } from '../config/redis.config.js';
       isGlobal: true,
     }),
     AuthModule,
-    ClientsModule.register([
-      {
-        ...redisOptionsFactory(),
-        name: 'REDIS',
-      },
-    ]),
+    RedisModule,
   ],
 })
 export class AppModule {}
