@@ -1,1 +1,2 @@
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE DATABASE "transaction-db";
+CREATE DATABASE "account-db";

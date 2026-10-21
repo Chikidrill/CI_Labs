@@ -1,8 +1,8 @@
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from './entities/user.entity.js';
-import { DeepPartial, Repository, SelectQueryBuilder } from 'typeorm';
+import { Brackets, DeepPartial, Repository, SelectQueryBuilder } from 'typeorm';
 import { CheckExistUserParams, SearchUserParams } from './user.types.js';
-
+import { ChangeBalanceParams } from './user.types.js';
 
 export class UserRepository {
   constructor(
@@ -21,7 +21,10 @@ export class UserRepository {
   }
 
   async findByLogin(login: string): Promise<UserEntity | null> {
-    return this.userRepository.findOneBy({ login });
+    return this.userRepository.findOneBy({
+      login,
+      isDeleted: false,
+    });
   }
 
 
@@ -35,25 +38,51 @@ export class UserRepository {
   }
 
   async updateUser(params: DeepPartial<UserEntity>): Promise<void> {
-    await this.userRepository.update({ userId: params.userId }, params);
+  const { balance, ...updateUser } = params;
+
+  await this.userRepository.update(
+    { userId: params.userId },
+    updateUser,
+  );
   }
 
-  async deleteUser(id: string): Promise<void> {
-    await this.userRepository.delete({ userId: id });
+  async deleteUser(userId: string): Promise<void> {
+    await this.userRepository.update(
+      { userId },
+      { isDeleted: true },
+    );
   }
-
   async checkExistUser(
     params: CheckExistUserParams,
     alias = 'user',
   ): Promise<boolean> {
     const query = this.userRepository.createQueryBuilder(alias);
 
-    query.where('user.login = :login', { login: params.login });
-    query.orWhere('user.phone = :phone', { phone: params.phone });
+    query.where(
+      new Brackets((qb) => {
+        qb.where(`${alias}.login = :login`, {
+          login: params.login,
+        }).orWhere(`${alias}.phone = :phone`, {
+          phone: params.phone,
+        });
+      }),
+    );
+
+    query.andWhere(`${alias}.isDeleted = :isDeleted`, {
+      isDeleted: false,
+    });
 
     const result = await query.getOne();
+    return result !== null;
+  }
 
-    return result ? true : false;
+  async changeBalance(params: ChangeBalanceParams): Promise<void> {
+  const { userId, balance } = params;
+
+  await this.userRepository.update(
+    { userId },
+    { balance },
+  );
   }
 
   qb(
@@ -61,7 +90,9 @@ export class UserRepository {
     alias = 'user',
   ): SelectQueryBuilder<UserEntity> {
     const query = this.userRepository.createQueryBuilder(alias);
-
+    query.andWhere(`${alias}.isDeleted = :isDeleted`, {
+      isDeleted: false,
+    });
     if (params?.userIds?.length) {
       query.andWhere(`${alias}.userId in (:...userIds)`, {
         userIds: params.userIds,

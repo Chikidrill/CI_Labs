@@ -3,7 +3,7 @@ version: "3.9"
 services:
   postgres:
     image: postgres:17
-    container_name: account-db
+    container_name: book-dbs
     ports: [ "5132:5432" ]
     env_file: [ .env ]
     volumes:

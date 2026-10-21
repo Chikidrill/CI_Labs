@@ -19,6 +19,10 @@ import { UserDto } from './dto/user.dto.js';
 
 import { REDIS_TOKEN } from '../../config/redis/redis.constant.js';
 
+import { ChangeBalanceDto } from './dto/change-balance.dto.js';
+import { TransactionType } from './user.types.js';
+import { BadRequestException } from '@nestjs/common';
+
 @Injectable()
 export class UserService {
   constructor(
@@ -126,5 +130,48 @@ export class UserService {
       user.passwordHash,
       password,
     );
+  }
+  async changeBalance(params: ChangeBalanceDto): Promise<void> {
+  const { userId, amount, transactionType } = params;
+
+  const user = await this.userRepository.findById(userId);
+
+  if (!user || user.isDeleted) {
+    throw new NotFoundException('User not found');
+  }
+
+  const currentBalance = Number(user.balance);
+  const amountValue = Number(amount);
+
+  if (!Number.isSafeInteger(amountValue) || amountValue <= 0) {
+    throw new BadRequestException('Invalid amount');
+  }
+
+  if (!Number.isSafeInteger(currentBalance)) {
+    throw new BadRequestException('Invalid balance');
+  }
+
+  let newBalance: number;
+
+  if (transactionType === TransactionType.DEPOSIT) {
+    newBalance = currentBalance + amountValue;
+  } else if (transactionType === TransactionType.WITHDRAWL) {
+    newBalance = currentBalance - amountValue;
+  } else {
+    throw new BadRequestException('Invalid transaction type');
+  }
+
+  if (newBalance < 0) {
+    throw new ConflictException('Insufficient funds');
+  }
+
+  if (!Number.isSafeInteger(newBalance)) {
+    throw new BadRequestException('Balance exceeds safe integer range');
+  }
+
+  await this.userRepository.changeBalance({
+    userId,
+    balance: newBalance.toString(),
+  });
   }
 }
