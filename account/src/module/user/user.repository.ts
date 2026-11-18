@@ -1,7 +1,7 @@
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from './entities/user.entity.js';
 import { Brackets, DeepPartial, Repository, SelectQueryBuilder } from 'typeorm';
-import { CheckExistUserParams, SearchUserParams } from './user.types.js';
+import { CheckExistUserParams, FindUserParams } from './user.types.js';
 import { ChangeBalanceParams } from './user.types.js';
 
 export class UserRepository {
@@ -17,7 +17,7 @@ export class UserRepository {
   }
 
   async findById(userId: string): Promise<UserEntity | undefined> {
-  return (await this.userRepository.findOneBy({ userId })) ?? undefined;
+    return (await this.userRepository.findOneBy({ userId })) ?? undefined;
   }
 
   async findByLogin(login: string): Promise<UserEntity | null> {
@@ -27,10 +27,8 @@ export class UserRepository {
     });
   }
 
-
-  
-  async searchAndCount(
-    params: SearchUserParams,
+  async findAndCount(
+    params: FindUserParams,
   ): Promise<{ items: UserEntity[]; total: number }> {
     const [items, total] = await this.qb(params).getManyAndCount();
 
@@ -38,19 +36,13 @@ export class UserRepository {
   }
 
   async updateUser(params: DeepPartial<UserEntity>): Promise<void> {
-  const { balance, ...updateUser } = params;
+    const { balance, ...updateUser } = params;
 
-  await this.userRepository.update(
-    { userId: params.userId },
-    updateUser,
-  );
+    await this.userRepository.update({ userId: params.userId }, updateUser);
   }
 
   async deleteUser(userId: string): Promise<void> {
-    await this.userRepository.update(
-      { userId },
-      { isDeleted: true },
-    );
+    await this.userRepository.update({ userId }, { isDeleted: true });
   }
   async checkExistUser(
     params: CheckExistUserParams,
@@ -77,16 +69,13 @@ export class UserRepository {
   }
 
   async changeBalance(params: ChangeBalanceParams): Promise<void> {
-  const { userId, balance } = params;
+    const { userId, balance } = params;
 
-  await this.userRepository.update(
-    { userId },
-    { balance },
-  );
+    await this.userRepository.update({ userId }, { balance });
   }
 
   qb(
-    params: SearchUserParams = {},
+    params: FindUserParams = {},
     alias = 'user',
   ): SelectQueryBuilder<UserEntity> {
     const query = this.userRepository.createQueryBuilder(alias);
@@ -106,12 +95,9 @@ export class UserRepository {
     }
 
     if (params?.login) {
-      query.andWhere(
-        `${alias}.login = :login`,
-        {
-          login: params.login,
-        },
-      );
+      query.andWhere(`${alias}.login = :login`, {
+        login: params.login,
+      });
     }
     if (params.take) {
       query.take(params.take);

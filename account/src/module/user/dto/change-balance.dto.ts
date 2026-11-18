@@ -22,9 +22,10 @@ export class ChangeBalanceDto {
 
   @ApiProperty({
     description: 'Тип операции',
+    required: false,
     enum: TransactionType,
   })
   @Expose()
   @IsEnum(TransactionType)
-  transactionType!: TransactionType;
+  transactionType?: TransactionType;
 }

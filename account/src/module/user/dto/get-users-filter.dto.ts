@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNumber, IsOptional, IsString } from 'class-validator';
 
-export default class GetUserFilterDto {
+export class GetUsersFilterDto {
   @ApiProperty({
     description: '',
     type: [String],
@@ -49,11 +49,11 @@ export default class GetUserFilterDto {
   readonly skip?: number;
 
   @ApiProperty({
-  description: 'Логин пользователя',
-  type: String,
-  required: false,
-})
-@IsOptional()
-@IsString()
-readonly login?: string;
+    description: 'Логин пользователя',
+    type: String,
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  readonly login?: string;
 }
