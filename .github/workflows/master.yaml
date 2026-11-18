@@ -21,4 +21,4 @@ jobs:
         run: npm run lint
 
       - name: unit-test
-        run: npm run testransaction.service.spec.ts
+        run: npm run test
